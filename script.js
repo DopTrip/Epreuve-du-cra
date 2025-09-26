@@ -1,163 +1,108 @@
-const targetsDiv = document.getElementById('targets');
-const messageDiv = document.getElementById('message');
-const overlay = document.getElementById('overlay');
-const copyBtn = document.getElementById('copyBtn');
-const closeBtn = document.getElementById('closeBtn');
-const overlayText = document.getElementById('overlayTitle');
 
-let bonneCible = null;
-let pixelColor = null;
-let lockedUntil = 0;
-let hasWon = false;
-let lockTimer = null;
+const targetsDiv = document.getElementById("targets");
+const messageDiv = document.getElementById("message");
+const replayBtn = document.createElement("button");
+replayBtn.textContent = "🔄 Rejouer";
+replayBtn.style.display = "none";
+replayBtn.addEventListener("click", resetGame);
+document.body.appendChild(replayBtn);
 
-const SEND_MSG = "Victoire ! Envoie le screen à DopTrip";
+// Charger état sauvegardé depuis localStorage
+let state = JSON.parse(localStorage.getItem("archerGameState")) || {
+  bonneCible: Math.floor(Math.random() * 6) + 1,
+  lockedUntil: null,
+  gameOver: false
+};
 
-function loadState() {
-  bonneCible = parseInt(localStorage.getItem("bonneCible"));
-  pixelColor = localStorage.getItem("pixelColor");
-  lockedUntil = parseInt(localStorage.getItem("lockedUntil")) || 0;
-  hasWon = localStorage.getItem("hasWon") === "true";
+let { bonneCible, lockedUntil, gameOver } = state;
 
-  if (!bonneCible) {
-    bonneCible = Math.floor(Math.random() * 6) + 1;
-    const colors = ["#ffd700", "#ff3b3b", "#00ff66"];
-    pixelColor = colors[Math.floor(Math.random() * colors.length)];
-    localStorage.setItem("bonneCible", bonneCible);
-    localStorage.setItem("pixelColor", pixelColor);
+// Génère une couleur aléatoire pour le pixel
+function randomColor() {
+  const letters = "0123456789ABCDEF";
+  let color = "#";
+  for (let i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
   }
+  return color;
 }
 
-function saveState() {
-  localStorage.setItem("bonneCible", bonneCible);
-  localStorage.setItem("pixelColor", pixelColor);
-  localStorage.setItem("lockedUntil", lockedUntil);
-  localStorage.setItem("hasWon", hasWon);
-}
-
-function renderTargets() {
-  targetsDiv.innerHTML = '';
-  for (let i = 1; i <= 6; i++) {
-    const card = document.createElement('div');
-    card.className = 'target-card';
-    card.dataset.num = i;
-
-    const img = document.createElement('img');
-    img.src = 'images/target.png';
-    img.alt = `Cible ${i}`;
-    card.appendChild(img);
-
-    // Pixel coloré subtil sur la bonne cible
-    if (i === bonneCible) {
-      const pixel = document.createElement('div');
-      pixel.className = 'golden-pixel';
-      pixel.style.background = pixelColor;
-      card.appendChild(pixel);
-    }
-
-    card.addEventListener('click', () => tryShoot(i));
-    targetsDiv.appendChild(card);
+// SVG de base de la cible
+function makeTarget(withPixel) {
+  let pixel = "";
+  if (withPixel) {
+    const x = 120 + Math.floor(Math.random() * 80 - 40);
+    const y = 120 + Math.floor(Math.random() * 80 - 40);
+    pixel = `<circle cx='${x}' cy='${y}' r='3' fill='${randomColor()}' />`;
   }
 
-  if (hasWon) {
-    disableAll();
-    showOverlay();
-    messageDiv.textContent = "🎉 Partie terminée ! Tu as déjà gagné.";
-  } else if (lockedUntil && Date.now() < lockedUntil) {
-    setLockedState(true);
-    startCountdown();
-  } else {
-    messageDiv.textContent = "⚔️ Vise la bonne cible !";
-  }
+  return `
+  <svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 240 240'>
+    <circle cx='120' cy='120' r='110' fill='white' stroke='black' stroke-width='2'/>
+    <circle cx='120' cy='120' r='88' fill='black'/>
+    <circle cx='120' cy='120' r='66' fill='blue'/>
+    <circle cx='120' cy='120' r='44' fill='red'/>
+    <circle cx='120' cy='120' r='22' fill='yellow'/>
+    ${pixel}
+  </svg>`;
 }
 
-function tryShoot(num) {
+// Crée les 6 cibles
+for (let i = 1; i <= 6; i++) {
+  const img = document.createElement("img");
+  const svg = makeTarget(i === bonneCible);
+  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  img.alt = `Cible ${i}`;
+  img.dataset.num = i;
+  img.addEventListener("click", () => shoot(i));
+  targetsDiv.appendChild(img);
+}
+
+// Fonction de tir
+function shoot(num) {
   const now = Date.now();
   if (lockedUntil && now < lockedUntil) {
-    const sec = Math.ceil((lockedUntil - now) / 1000);
-    messageDiv.textContent = `⏳ Attends encore ${sec} secondes...`;
+    const secLeft = Math.ceil((lockedUntil - now) / 1000);
+    messageDiv.textContent = `⏳ Patience ! Attends encore ${secLeft} secondes...`;
     return;
   }
 
+  if (gameOver) return;
+
   if (num === bonneCible) {
-    messageDiv.textContent = "💥 Bravo ! Tu as gagné 🎯";
-    hasWon = true;
-    saveState();
+    messageDiv.textContent = "💥 Bravo ! Tu as trouvé la bonne cible, envoie le screen à DopTrip 🎉";
+    gameOver = true;
+    replayBtn.style.display = "inline-block";
     disableAll();
-    showOverlay();
   } else {
-    messageDiv.textContent = "❌ Raté ! Attends 2 minutes avant de réessayer.";
+    messageDiv.textContent = "❌ Raté ! Tu dois attendre 2 minutes avant de réessayer.";
     lockedUntil = now + 120000;
-    saveState();
-    setLockedState(true);
-    startCountdown();
   }
+
+  saveState();
 }
 
-function startCountdown() {
-  clearInterval(lockTimer);
-  lockTimer = setInterval(() => {
-    const left = lockedUntil - Date.now();
-    if (left <= 0) {
-      clearInterval(lockTimer);
-      lockedUntil = 0;
-      saveState();
-      setLockedState(false);
-      messageDiv.textContent = "🔓 Tu peux réessayer.";
-      return;
-    }
-    const sec = Math.ceil(left / 1000);
-    messageDiv.textContent = `⏳ Attends ${sec} secondes...`;
-  }, 500);
+// Sauvegarder l’état de la partie
+function saveState() {
+  localStorage.setItem(
+    "archerGameState",
+    JSON.stringify({ bonneCible, lockedUntil, gameOver })
+  );
 }
 
-function setLockedState(state) {
-  const cards = document.querySelectorAll('.target-card');
-  cards.forEach(c => {
-    if (state) c.classList.add('disabled');
-    else c.classList.remove('disabled');
+// Désactiver toutes les cibles
+function disableAll() {
+  const imgs = document.querySelectorAll(".targets img");
+  imgs.forEach(img => {
+    img.classList.add("disabled");
+    img.style.pointerEvents = "none";
   });
 }
 
-function disableAll() {
-  document.querySelectorAll('.target-card').forEach(c => c.classList.add('disabled'));
+// Réinitialiser la partie (uniquement après victoire)
+function resetGame() {
+  bonneCible = Math.floor(Math.random() * 6) + 1;
+  lockedUntil = null;
+  gameOver = false;
+  localStorage.removeItem("archerGameState");
+  window.location.reload();
 }
-
-function showOverlay() {
-  overlayText.textContent = "🏆 " + SEND_MSG;
-  overlay.classList.remove('hidden');
-  overlay.setAttribute('aria-hidden', 'false');
-}
-
-function hideOverlay() {
-  overlay.classList.add('hidden');
-  overlay.setAttribute('aria-hidden', 'true');
-}
-
-copyBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(SEND_MSG);
-    copyBtn.textContent = "✅ Copié";
-    setTimeout(()=> copyBtn.textContent = "📋 Copier le message", 2000);
-  } catch (e) {
-    copyBtn.textContent = "⚠️ Impossible";
-    setTimeout(()=> copyBtn.textContent = "📋 Copier le message", 2000);
-  }
-});
-
-closeBtn.addEventListener('click', () => {
-  hideOverlay();
-});
-
-// Initialisation
-loadState();
-renderTargets();
-
-const newGameBtn = document.getElementById('newGameBtn');
-newGameBtn.addEventListener('click', () => {
-  localStorage.removeItem("bonneCible");
-  localStorage.removeItem("pixelColor");
-  localStorage.removeItem("lockedUntil");
-  localStorage.removeItem("hasWon");
-  location.reload();
-});
