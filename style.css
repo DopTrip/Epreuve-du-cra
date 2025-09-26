@@ -1,0 +1,113 @@
+:root{
+  --bg:#0f1220;
+  --card:#141725;
+  --accent:#ffcc00;
+  --muted:#aab0c2;
+  --overlay-bg: rgba(2,6,23,0.86);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family: Inter, Roboto, Arial, sans-serif;
+  background: linear-gradient(180deg,var(--bg),#1b2030);
+  color:#eef2ff;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+.container{
+  width:100%;
+  max-width:900px;
+  text-align:center;
+}
+h1{color:var(--accent); margin:0 0 8px;}
+.lead{color:var(--muted); margin-bottom:18px;}
+.targets{
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px;
+  justify-content:center;
+  margin:18px 0 8px;
+}
+.target-card{
+  width:140px;
+  height:140px;
+  background:var(--card);
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 6px 18px rgba(0,0,0,0.5);
+  transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  cursor:pointer;
+  border:2px solid transparent;
+  position:relative;
+}
+.target-card:hover{ transform:translateY(-4px); box-shadow:0 12px 28px rgba(0,0,0,0.6) }
+.target-card.disabled{ opacity:0.55; pointer-events:none; transform:none; }
+.target-card img{
+  width:120px;
+  height:120px;
+  object-fit:contain;
+  border-radius:50%;
+  display:block;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.message{ margin-top:14px; font-size:18px; min-height:28px; color:#ffd; }
+
+/* Pixel coloré subtil */
+.golden-pixel {
+  position:absolute;
+  bottom:4px;
+  right:4px;
+  width:2px;
+  height:2px;
+  border-radius:1px;
+}
+
+/* Overlay */
+.overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: var(--overlay-bg);
+  z-index:9999;
+  padding:24px;
+}
+.overlay.hidden{ display:none; }
+.overlay-content{
+  background: linear-gradient(180deg,#0b1220,#0e1322);
+  padding:28px;
+  border-radius:14px;
+  text-align:center;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 20px rgba(255,204,0,0.06) inset;
+  border: 1px solid rgba(255,204,0,0.08);
+  min-width:260px;
+  max-width:90%;
+}
+.overlay-text{
+  color:var(--accent);
+  font-size:20px;
+  margin-bottom:14px;
+  font-weight:700;
+}
+.overlay-actions{ display:flex; gap:10px; justify-content:center; }
+.overlay-actions button{
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.06);
+  color:#fff;
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.overlay-actions button:hover{ background:rgba(255,255,255,0.03) }
+
+@media (max-width:420px){
+  .target-card{ width:100px;height:100px }
+  .target-card img{ width:82px;height:82px }
+}

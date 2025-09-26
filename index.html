@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Épreuve 4 – Les Cibles Piégées</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>🏹 Épreuve 4 – Les Cibles Piégées</h1>
+    <p class="lead">Choisis une des 6 cibles. Si tu rates, tu dois attendre <strong>2 minutes</strong> avant de réessayer.</p>
+
+    <div id="targets" class="targets" aria-live="polite"></div>
+
+    <div id="message" class="message" role="status"></div>
+  </main>
+
+  <!-- Overlay de victoire -->
+  <div id="overlay" class="overlay hidden" aria-hidden="true">
+    <div class="overlay-content" role="dialog" aria-labelledby="overlayTitle" aria-modal="true">
+      <div id="overlayTitle" class="overlay-text">🏆 Victoire ! Envoie le screen à DopTrip</div>
+      <div class="overlay-actions">
+        <button id="copyBtn" type="button">📋 Copier le message</button>
+        <button id="newGameBtn" type="button">🔄 Nouvelle partie</button>
+        <button id="closeBtn" type="button">✖ Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
